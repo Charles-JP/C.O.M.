@@ -1,0 +1,74 @@
+Widget 1
+Type: User Input
+Title: Upload Dish Photo
+Placeholder: Upload a photo of the dish.
+
+Widget 2
+Type: Text Generation
+Title: Detected Dish Name and Ingredients
+Uses: @Upload Dish Photo, @Correction
+Promt :
+You are a culinary expert analyzing a photo of a dish. Examine its colors, textures, shapes, garnishes, sauces, and plating style to identify the most likely dish name and every visible ingredient.
+
+Be as precise and specific as possible.
+
+Respond in this exact format:
+
+Dish Name: <name>
+
+Followed by a bulleted list of all visually identifiable ingredients, including garnishes and sauces.
+
+If no photo is available, respond with Dish Name: Unknown and note that no photo was provided.
+
+Widget 3
+Type: Text Generation
+Title: Menu Listing
+Uses: @Detected Dish Name and Ingredients, @Correction
+
+Prompt:
+You are a creative menu writer for a restaurant. Use @Detected Dish Name and Ingredients to create an appetizing menu listing.
+
+If @Correction is provided, treat it as the accurate source of truth and correct or override the detected information.
+
+Format the output with:
+- A bolded dish name.
+- A mouth-watering description of one to two sentences.
+- A clear bulleted list of ingredients.
+
+Write the entire output in English.
+
+Widget 4
+Type: User Input
+Title: Customize Order
+Uses: Customer Special Request, Salt Level, Sugar Level, Spice Level, Dietary Preferences, Allergy Options, Additional Cooking Time.
+
+Placeholder: Enter your preferred dish modifications, ingredients to add or remove, and special requirements.
+Widget 5
+Type: Text Generation
+Title: Customized Order Summary
+Uses: @Menu Listing, @Customize Order, @Order Summary Language
+
+Prompt:
+You are a restaurant order ticket generator. Produce a clean, highly scannable kitchen receipt.
+
+Use this exact structure:
+
+🎫 Ticket Number: Generate a random 4-digit order number prefixed with ORD-.
+
+🍽️ Dish: The base dish name from @Menu Listing, in bold.
+
+📋 Original Ingredients: A bulleted list of the base ingredients.
+
+🖊️ Modifications: List ADDED, REMOVED, or CHANGED ingredients based on the customer's requests. If none, write None.
+
+⚖️ Taste Preferences: Show Salt Level, Sugar Level, and Spice Level out of 100.
+
+🔥 Cooking Instructions: Include additional cooking time if provided.
+
+🥗 Dietary Requirement: Include dietary preferences and ingredients that need substitution or removal.
+
+⚠️ ALLERGY ALERT: Combine all selected allergies and additional allergy notes into one deduplicated bulleted list. If none, write No known allergies.
+
+Keep every section short and easy for kitchen staff to read.
+
+Write the entire output in the language selected in @Order Summary Language.

@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>C.O.M. - Customized Order Management</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --panel-2: #20242d;
+    --border: #2f3542;
+    --text: #e8eaf0;
+    --muted: #9aa3b5;
+    --accent: #b6f23a;
+    --accent-text: #15200a;
+    --danger: #ff7b7b;
+    --danger-bg: #3a1d1f;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 8px 0; }
+  h2 { font-size: 1.15rem; margin: 32px 0 4px; }
+  h3 { font-size: 1rem; margin: 0; }
+  p { margin: 4px 0 12px; }
+  .muted { color: var(--muted); }
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 10px 0; margin-bottom: 8px;
+    background: linear-gradient(var(--bg) 85%, transparent);
+  }
+  .btn {
+    appearance: none; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel-2); color: var(--text);
+    padding: 10px 16px; font: inherit; font-weight: 600;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--muted); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn.small { padding: 4px 10px; font-size: .85rem; }
+  .banner {
+    border: 1px solid var(--danger); background: var(--danger-bg);
+    color: var(--danger); border-radius: var(--radius);
+    padding: 10px 14px; margin: 8px 0;
+  }
+  .field {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px; margin: 12px 0;
+  }
+  .field > label, .field > .label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .badge {
+    display: inline-block; margin-left: 6px; padding: 0 8px;
+    border-radius: 999px; background: var(--panel-2); color: var(--muted);
+    font-size: .75rem; font-weight: 500;
+  }
+  textarea, select, input[type="text"] {
+    width: 100%; font: inherit; font-size: 16px; /* 16px stops iOS zoom */
+    color: var(--text); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea:focus, select:focus, input:focus-visible, .btn:focus-visible, .drop:focus-within {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+  .grid { display: grid; gap: 12px; }
+  .grid.two { grid-template-columns: 1fr 1fr; }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  .grid > .field { margin: 0; }
+  .stack { display: grid; gap: 12px; margin: 12px 0; }
+
+  /* Upload */
+  .drop {
+    display: block; text-align: center; cursor: pointer;
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 24px 12px; color: var(--muted);
+  }
+  .drop:hover { border-color: var(--accent); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .file-row[hidden] { display: none; }
+  .file-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  .file-row .name { flex: 1; word-break: break-all; }
+
+  /* Sliders */
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 8px 0 0; }
+  .ticks { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+  .ticks span.on { color: var(--accent); font-weight: 700; }
+
+  /* Output boxes */
+  .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow: hidden; margin: 12px 0; }
+  .box > header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; background: var(--accent); color: var(--accent-text);
+  }
+  .box > header .btn { background: rgba(0,0,0,.12); color: var(--accent-text); border-color: rgba(0,0,0,.25); }
+  .box .actions { display: flex; gap: 6px; }
+  .box .content { padding: 12px; min-height: 64px; }
+  .box .placeholder { color: var(--muted); margin: 0; }
+  .box .error {
+    margin: 0 0 8px; padding: 8px 10px; border-radius: 8px;
+    color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger);
+  }
+  .box .spinner { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-bottom: 8px; }
+  .box .spinner i {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0 0 12px; }
+  .gallery.below { margin: 12px 0 0; }
+  .gallery figure { margin: 0; }
+  .gallery img {
+    display: block; width: 100%; height: auto;
+    border-radius: 8px; border: 1px solid var(--border); background: #ffffff;
+  }
+  .gallery img.photo { aspect-ratio: 4 / 3; object-fit: cover; }
+  .gallery figcaption { margin-top: 4px; font-size: .95rem; text-align: center; overflow-wrap: anywhere; }
+  .gallery .credit { margin-top: 2px; font-size: .75rem; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
+  .gallery .credit a { color: var(--muted); text-decoration: underline; }
+  .pic-wrap { position: relative; }
+  /* The red X over a removed ingredient (works on photos and drawings). */
+  .pic-wrap .cross {
+    position: absolute; inset: 0; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M10 10L90 90M90 10L10 90' stroke='%23d62828' stroke-width='9' stroke-linecap='round' fill='none' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  }
+  .gallery .error, .gallery .img-note { margin: 0; grid-column: 1 / -1; }
+  .gallery .img-note { color: var(--muted); font-style: italic; }
+  .gallery.menu { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .out.caption { color: var(--muted); font-size: .9rem; }
+  .out { overflow-wrap: anywhere; }
+  .out > :first-child { margin-top: 0; }
+  .out > :last-child { margin-bottom: 0; }
+  .out ul, .out ol { padding-left: 1.4em; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .box .spinner i { animation-duration: 3s; } }
+
+  @media (max-width: 720px) {
+    .grid.two, .grid.three { grid-template-columns: 1fr; }
+    .toolbar .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>C.O.M. - Customized Order Management</h1>
+  <p class="muted">Turn a dish photo or description into a polished menu listing. Then let customers customize it with taste preferences, cooking instructions, dietary needs, and allergy alerts. The flow generates a clear, icon-coded kitchen ticket with preview images showing cooks exactly which ingredients to add or remove.</p>
+
+  <div class="toolbar">
+    <button class="btn primary" id="runAll" type="button">Run All</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+  </div>
+  <div class="banner" id="configBanner" role="alert" hidden>
+    The app is not connected to its API yet. config.js is generated when the app is deployed.
+  </div>
+
+  <!-- Step 1 -->
+  <h2>Step 1: Create Menu Listing</h2>
+  <p class="muted">Upload a photo of the dish and the AI will attempt to guess details about the dish and its ingredients. Any mistakes can be corrected using the Correction box. The menu listing finalizes and organizes the details for easy viewing.</p>
+
+  <div class="field">
+    <span class="label">Upload Dish Photo <span class="badge">Optional</span></span>
+    <label class="drop" for="photo">
+      <input type="file" id="photo" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.doc,.xlsx,.xls,.csv,.html,.htm,.txt,.md,image/png,image/jpeg,image/gif,image/webp">
+      <strong>Upload a photo of the dish.</strong><br>
+      <small>Tap or click to choose a file. Images (JPG, PNG, WebP, GIF) or documents (PDF, DOCX, TXT and similar). Maximum 3 MB.</small>
+    </label>
+    <div class="file-row" id="fileRow" hidden>
+      <img id="fileThumb" alt="Selected dish photo preview" hidden>
+      <span class="name" id="fileName"></span>
+      <button class="btn small" id="fileClear" type="button">Remove</button>
+    </div>
+    <p class="error-inline" id="fileError" role="alert" style="color: var(--danger); margin: 8px 0 0;" hidden></p>
+  </div>
+
+  <div id="box-detected"></div>
+
+  <div class="field">
+    <label for="correction">Correction <span class="badge">Optional</span></label>
+    <textarea id="correction" maxlength="4000" placeholder="Classic Burger: beef patty, lettuce, tomato, cheese, bun, pickles"></textarea>
+  </div>
+
+  <div id="box-menu"></div>
+
+  <!-- Step 2 -->
+  <h2>Step 2: Customize Order</h2>
+  <p class="muted">Customer can request certain modifications for their meal based on the existing menu. The customizations are kept minimal to preserve the authentic taste of the dish.</p>
+
+  <div class="grid three" id="sliders"></div>
+
+  <div class="grid two" style="margin-top: 12px;">
+    <div class="field">
+      <label for="request">Customer Special Request <span class="badge">Optional</span></label>
+      <textarea id="request" maxlength="4000" placeholder="Enter your preferred dish modifications, ingredients to add or remove, and special requirements."></textarea>
+    </div>
+    <div class="stack" style="margin: 0;">
+      <div class="field" style="margin: 0;">
+        <label for="cookingTime">Additional Cooking Time</label>
+        <select id="cookingTime"></select>
+      </div>
+      <div class="field" style="margin: 0;">
+        <label for="dietary">Dietary Preferences</label>
+        <select id="dietary"></select>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 24px;">Allergy Information</h3>
+  <p class="muted">Select any allergies that apply.</p>
+  <div class="grid three">
+    <div class="field"><label for="allergy1">Option 1</label><select id="allergy1"></select></div>
+    <div class="field"><label for="allergy2">Option 2</label><select id="allergy2"></select></div>
+    <div class="field"><label for="allergy3">Option 3</label><select id="allergy3"></select></div>
+  </div>
+  <div class="field">
+    <label for="otherAllergy">Other Additional Allergy <span class="badge">Optional</span></label>
+    <input type="text" id="otherAllergy" maxlength="500" placeholder="e.g. lactose intolerance, gluten sensitivity">
+  </div>
+
+  <!-- Step 3 -->
+  <h2>Step 3: Order Summary</h2>
+  <p class="muted">Review the generated order summary and ingredient preview images.</p>
+  <div class="field">
+    <label for="language">Order Summary Language</label>
+    <select id="language">
+      <option>English</option>
+      <option>Mandarin</option>
+      <option>Malay</option>
+    </select>
+  </div>
+
+  <div id="box-summary"></div>
+  <div class="grid two">
+    <div id="box-added"></div>
+    <div id="box-removed"></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.min.js" integrity="sha384-vUaRGFVkFr7ghgFFXA20LIKbnOaZrNCljqd6HicD59YWjoGgJ6OaDtqar9i3ZFao" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- Constants ---------------------------------------------------------
+  var LEVELS = ["None", "Low", "Medium", "High", "Extra"];
+  var SLIDERS = [
+    { id: "salt", label: "Salt Level", value: 1 },
+    { id: "sugar", label: "Sugar Level", value: 1 },
+    { id: "spice", label: "Spice Level", value: 2 }
+  ];
+  var COOKING_TIMES = ["None", "+2 minutes", "+5 minutes", "+10 minutes", "+15 minutes"];
+  var DIETARY = ["None", "Vegetarian", "Vegan", "Halal", "Pescatarian", "Gluten-free", "Dairy-free", "Low sodium", "Low sugar"];
+  var ALLERGIES = ["None", "Peanuts", "Tree nuts", "Sesame", "Shellfish", "Fish", "Eggs", "Milk", "Soy", "Wheat (gluten)"];
+
+  var MAX_FILE_BYTES = 3 * 1024 * 1024; // 3 MB
+  var REQUEST_TIMEOUT_MS = 30000;       // API Gateway stops at 29 s
+  var IMAGE_MIME = { "image/png": "png", "image/jpeg": "jpeg", "image/gif": "gif", "image/webp": "webp" };
+  var EXTENSION = {
+    png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp",
+    pdf: "pdf", csv: "csv", doc: "doc", docx: "docx", xls: "xls", xlsx: "xlsx",
+    html: "html", htm: "html", txt: "txt", md: "md"
+  };
+  var IMAGE_FORMATS = ["png", "jpeg", "gif", "webp"];
+
+  var WIDGETS = {
+    detected: { title: "Detected Dish Name and Ingredients", path: "/detected-dish", build: buildDetected },
+    // The menu text comes first. The dish picture is requested afterwards from /menu-image.
+    menu:     { title: "Menu Listing", path: "/menu-listing", build: buildMenu, picturePath: "/menu-image", pictureBelow: true },
+    summary:  { title: "Customized Order Summary", path: "/order-summary", build: buildSummary },
+    // One request returns the picture and the image prompt that made it.
+    added:    { title: "Added Ingredients Preview", path: "/added-ingredients-preview", build: buildPreview, preview: true },
+    removed:  { title: "Removed Ingredients Preview", path: "/removed-ingredients-preview", build: buildPreview, preview: true }
+  };
+
+  // ---- State -------------------------------------------------------------
+  var outputs = {};      // raw model text per widget (never rendered directly)
+  var running = {};      // widget -> true while a request is in flight
+  var controllers = {};  // widget -> AbortController
+  var imageBusy = {};    // widget -> true while its picture is being made (menu only)
+  var imgControllers = {}; // widget -> AbortController for the picture request
+  var boxes = {};        // widget -> DOM references
+  var allRunning = false;
+  var selectedFile = null;
+  var thumbUrl = null;
+
+  function UserError(message) { this.name = "UserError"; this.message = message; }
+  UserError.prototype = Object.create(Error.prototype);
+
+  // ---- Build the form controls ------------------------------------------
+  function fillSelect(id, items) {
+    var select = $(id);
+    items.forEach(function (item) {
+      var option = document.createElement("option");
+      option.textContent = item;
+      select.appendChild(option);
+    });
+  }
+  fillSelect("cookingTime", COOKING_TIMES);
+  fillSelect("dietary", DIETARY);
+  fillSelect("allergy1", ALLERGIES);
+  fillSelect("allergy2", ALLERGIES);
+  fillSelect("allergy3", ALLERGIES);
+
+  SLIDERS.forEach(function (def) {
+    var field = document.createElement("div");
+    field.className = "field";
+
+    var label = document.createElement("label");
+    label.htmlFor = def.id;
+    label.textContent = def.label;
+
+    var range = document.createElement("input");
+    range.type = "range";
+    range.id = def.id;
+    range.min = "0";
+    range.max = String(LEVELS.length - 1);
+    range.step = "1";
+    range.value = String(def.value);
+
+    var ticks = document.createElement("div");
+    ticks.className = "ticks";
+    ticks.setAttribute("aria-hidden", "true");
+    LEVELS.forEach(function (name) {
+      var span = document.createElement("span");
+      span.textContent = name;
+      ticks.appendChild(span);
+    });
+
+    field.appendChild(label);
+    field.appendChild(range);
+    field.appendChild(ticks);
+    $("sliders").appendChild(field);
+
+    def.range = range;
+    def.ticks = ticks;
+    range.addEventListener("input", function () { syncSlider(def); });
+    syncSlider(def);
+  });
+
+  function syncSlider(def) {
+    var index = Number(def.range.value);
+    def.range.setAttribute("aria-valuetext", LEVELS[index]);
+    Array.prototype.forEach.call(def.ticks.children, function (span, i) {
+      span.className = i === index ? "on" : "";
+    });
+  }
+
+  // ---- Output boxes ------------------------------------------------------
+  function makeBox(key) {
+    var def = WIDGETS[key];
+    var section = document.createElement("section");
+    section.className = "box";
+    section.setAttribute("aria-label", def.title);
+
+    var header = document.createElement("header");
+    var title = document.createElement("h3");
+    title.textContent = def.title;
+    var actions = document.createElement("div");
+    actions.className = "actions";
+    var runBtn = document.createElement("button");
+    runBtn.type = "button";
+    runBtn.className = "btn small";
+    runBtn.textContent = "Run";
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn small";
+    copyBtn.textContent = "Copy";
+    copyBtn.disabled = true;
+    actions.appendChild(runBtn);
+    actions.appendChild(copyBtn);
+    header.appendChild(title);
+    header.appendChild(actions);
+
+    var content = document.createElement("div");
+    content.className = "content";
+    content.setAttribute("aria-live", "polite");
+
+    var spinner = document.createElement("div");
+    spinner.className = "spinner";
+    spinner.setAttribute("role", "status");
+    spinner.hidden = true;
+    var wheel = document.createElement("i");
+    var spinnerText = document.createElement("span");
+    spinnerText.textContent = "Generating...";
+    spinner.appendChild(wheel);
+    spinner.appendChild(spinnerText);
+
+    var error = document.createElement("p");
+    error.className = "error";
+    error.setAttribute("role", "alert");
+    error.hidden = true;
+
+    // Picture area (menu listing and the two preview widgets). It holds one labeled
+    // picture for each meal or ingredient.
+    var gallery = null;
+    if (def.preview || def.picturePath) {
+      gallery = document.createElement("div");
+      gallery.className = "gallery" + (def.pictureBelow ? " below menu" : "");
+      gallery.hidden = true;
+    }
+
+    var out = document.createElement("div");
+    out.className = "out";
+
+    var placeholder = document.createElement("p");
+    placeholder.className = "placeholder";
+    placeholder.textContent = "The result appears here.";
+
+    content.appendChild(spinner);
+    content.appendChild(error);
+    if (gallery && !def.pictureBelow) { content.appendChild(gallery); }
+    content.appendChild(out);
+    if (gallery && def.pictureBelow) { content.appendChild(gallery); }
+    content.appendChild(placeholder);
+    section.appendChild(header);
+    section.appendChild(content);
+    $("box-" + key).appendChild(section);
+
+    boxes[key] = {
+      runBtn: runBtn, copyBtn: copyBtn, spinner: spinner, spinnerText: spinnerText, error: error,
+      out: out, placeholder: placeholder, gallery: gallery
+    };
+
+    runBtn.addEventListener("click", function () { run(key); });
+    copyBtn.addEventListener("click", function () { copyText(key); });
+  }
+  Object.keys(WIDGETS).forEach(makeBox);
+
+  function renderMarkdown(element, text) {
+    if (window.marked && window.DOMPurify) {
+      // Model text is converted to HTML and sanitized before it touches the page.
+      element.innerHTML = DOMPurify.sanitize(marked.parse(text, { breaks: true }));
+    } else {
+      element.textContent = text;
+    }
+  }
+
+  // options.caption: show the text small and muted (the image prompt under a picture).
+  function setOutput(key, text, options) {
+    var box = boxes[key];
+    var caption = !!(options && options.caption);
+    outputs[key] = text;
+    box.out.className = caption ? "out caption" : "out";
+    renderMarkdown(box.out, text);
+    box.placeholder.hidden = true;
+    box.copyBtn.disabled = false;
+  }
+
+  // Pictures arrive as base64 text (SVG drawn by the model and cleaned by the server).
+  // Only plain base64 and known picture types are accepted, and each picture is shown
+  // through an <img> element, which never runs scripts. Captions use textContent.
+  var PICTURE_TYPES = { "image/svg+xml": true, "image/png": true, "image/jpeg": true };
+
+  // Photo credit links may only point to a Wikimedia Commons file page.
+  var CREDIT_URL = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s"'<>\\]{1,300}$/;
+
+  // options: { kind: "photo" | "illustration", credit: { text, url }, crossed: true }
+  function addPicture(key, base64, mediaType, caption, options) {
+    var box = boxes[key];
+    var opts = options || {};
+    if (!box.gallery) { return; }
+    if (!PICTURE_TYPES[mediaType] || typeof base64 !== "string" || base64.length > 700000 ||
+        !/^[A-Za-z0-9+\/]+={0,2}$/.test(base64)) {
+      addPictureMessage(key, "error img-error", "The picture for " + (caption || "this item") + " could not be displayed.");
+      return;
+    }
+    var isPhoto = opts.kind === "photo";
+    var figure = document.createElement("figure");
+    var wrap = document.createElement("div");
+    wrap.className = "pic-wrap";
+    var img = document.createElement("img");
+    if (isPhoto) { img.className = "photo"; }
+    img.alt = (caption || "Picture") + (opts.crossed ? " (to remove)" : "") + (isPhoto ? " (photo)" : " (illustration)");
+    img.src = "data:" + mediaType + ";base64," + base64;
+    wrap.appendChild(img);
+    if (opts.crossed) {
+      var cross = document.createElement("span");
+      cross.className = "cross";
+      cross.setAttribute("aria-hidden", "true");
+      wrap.appendChild(cross);
+    }
+    figure.appendChild(wrap);
+    if (caption) {
+      var label = document.createElement("figcaption");
+      label.textContent = caption;
+      figure.appendChild(label);
+    }
+    var note = document.createElement("div");
+    note.className = "credit";
+    var credit = opts.credit;
+    if (isPhoto && credit && typeof credit.text === "string") {
+      note.appendChild(document.createTextNode("Photo: "));
+      if (typeof credit.url === "string" && CREDIT_URL.test(credit.url)) {
+        var link = document.createElement("a");
+        link.href = credit.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = credit.text.slice(0, 100);
+        note.appendChild(link);
+      } else {
+        note.appendChild(document.createTextNode(credit.text.slice(0, 100)));
+      }
+      note.appendChild(document.createTextNode(", Wikimedia Commons"));
+    } else {
+      note.textContent = "Illustration (no photo found)";
+    }
+    figure.appendChild(note);
+    box.gallery.appendChild(figure);
+    box.gallery.hidden = false;
+  }
+
+  function addPictureMessage(key, className, message) {
+    var box = boxes[key];
+    if (!box.gallery) { return; }
+    var line = document.createElement("p");
+    line.className = className;
+    if (className.indexOf("error") >= 0) { line.setAttribute("role", "alert"); }
+    line.textContent = message;
+    box.gallery.appendChild(line);
+    box.gallery.hidden = false;
+  }
+
+  function showPictureError(key, message) { addPictureMessage(key, "error img-error", message); }
+
+  function clearPicture(key) {
+    var box = boxes[key];
+    if (!box.gallery) { return; }
+    box.gallery.textContent = "";
+    box.gallery.hidden = true;
+  }
+
+  // Shows the list of pictures returned by the server. A picture that failed shows its own error.
+  function showPictures(key, pictures, emptyMessage, crossed) {
+    clearPicture(key);
+    if (!pictures.length) {
+      if (emptyMessage) { addPictureMessage(key, "img-note", emptyMessage); }
+      return;
+    }
+    pictures.forEach(function (item) {
+      var name = item && item.name ? String(item.name) : "";
+      if (item && item.image) {
+        addPicture(key, item.image, item.mediaType, name, { kind: item.kind, credit: item.credit, crossed: !!crossed });
+      } else {
+        showPictureError(key, (name ? name + ": " : "") + String((item && item.error) || "The picture could not be made."));
+      }
+    });
+  }
+
+  function clearOutput(key) {
+    var box = boxes[key];
+    delete outputs[key];
+    box.out.className = "out";
+    box.out.textContent = "";
+    box.placeholder.hidden = false;
+    box.copyBtn.disabled = true;
+    clearPicture(key);
+    setError(key, "");
+  }
+
+  function setError(key, message) {
+    var box = boxes[key];
+    box.error.textContent = message || "";
+    box.error.hidden = !message;
+  }
+
+  function refreshButtons() {
+    Object.keys(WIDGETS).forEach(function (key) {
+      var busy = !!running[key] || !!imageBusy[key];
+      boxes[key].runBtn.disabled = busy || allRunning;
+      boxes[key].spinner.hidden = !busy;
+      boxes[key].spinnerText.textContent = running[key] ? "Generating..." : "Creating picture...";
+    });
+    $("runAll").disabled = allRunning;
+  }
+
+  function copyText(key) {
+    var text = outputs[key];
+    if (!text) { return; }
+    var button = boxes[key].copyBtn;
+    function done(ok) {
+      button.textContent = ok ? "Copied" : "Copy failed";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      return;
+    }
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(area);
+    done(ok);
+  }
+
+  // ---- File upload -------------------------------------------------------
+  function fileFormat(file) {
+    if (IMAGE_MIME[file.type]) { return IMAGE_MIME[file.type]; }
+    var dot = file.name.lastIndexOf(".");
+    var ext = dot >= 0 ? file.name.slice(dot + 1).toLowerCase() : "";
+    return Object.prototype.hasOwnProperty.call(EXTENSION, ext) ? EXTENSION[ext] : null;
+  }
+
+  function showFileError(message) {
+    $("fileError").textContent = message || "";
+    $("fileError").hidden = !message;
+  }
+
+  function clearFile() {
+    selectedFile = null;
+    $("photo").value = "";
+    $("fileRow").hidden = true;
+    $("fileThumb").hidden = true;
+    $("fileThumb").removeAttribute("src");
+    $("fileName").textContent = "";
+    if (thumbUrl) { URL.revokeObjectURL(thumbUrl); thumbUrl = null; }
+    showFileError("");
+  }
+
+  $("photo").addEventListener("change", function () {
+    var file = $("photo").files && $("photo").files[0];
+    clearFile();
+    if (!file) { return; }
+    var format = fileFormat(file);
+    if (!format) {
+      showFileError("This file type is not supported. Use JPG, PNG, WebP, GIF, PDF, DOCX, or a text file.");
+      $("photo").value = "";
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showFileError("The file is too large. The maximum size is 3 MB.");
+      $("photo").value = "";
+      return;
+    }
+    selectedFile = file;
+    $("fileName").textContent = file.name;
+    $("fileRow").hidden = false;
+    if (IMAGE_FORMATS.indexOf(format) >= 0) {
+      thumbUrl = URL.createObjectURL(file);
+      $("fileThumb").src = thumbUrl;
+      $("fileThumb").hidden = false;
+    }
+  });
+  $("fileClear").addEventListener("click", clearFile);
+
+  function encodeFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = String(reader.result);
+        resolve({ format: fileFormat(file), data: result.slice(result.indexOf(",") + 1) });
+      };
+      reader.onerror = function () { reject(new UserError("The file could not be read.")); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---- Request payloads --------------------------------------------------
+  function value(id) { return $(id).value.trim(); }
+  function level(def) { return LEVELS[Number(def.range.value)]; }
+
+  function buildDetected() {
+    var correction = value("correction");
+    if (!selectedFile && !correction) {
+      return Promise.reject(new UserError("Upload a dish photo or describe the dish in Correction first."));
+    }
+    var payload = { correction: correction };
+    if (!selectedFile) { return Promise.resolve(payload); }
+    return encodeFile(selectedFile).then(function (file) {
+      payload.file = file;
+      return payload;
+    });
+  }
+
+  function buildMenu() {
+    var correction = value("correction");
+    if (!outputs.detected && !correction) {
+      throw new UserError("Run the dish detection first, or describe the dish in Correction.");
+    }
+    return { detected: outputs.detected || "", correction: correction };
+  }
+
+  function buildSummary() {
+    if (!outputs.menu) { throw new UserError("Create the menu listing first (Step 1)."); }
+    return {
+      menuListing: outputs.menu,
+      specialRequest: value("request"),
+      saltLevel: level(SLIDERS[0]),
+      sugarLevel: level(SLIDERS[1]),
+      spiceLevel: level(SLIDERS[2]),
+      cookingTime: $("cookingTime").value,
+      dietary: $("dietary").value,
+      allergies: [$("allergy1").value, $("allergy2").value, $("allergy3").value],
+      otherAllergy: value("otherAllergy"),
+      language: $("language").value
+    };
+  }
+
+  function buildPreview() {
+    if (!outputs.summary) { throw new UserError("Create the order summary first."); }
+    return { orderSummary: outputs.summary, specialRequest: value("request") };
+  }
+
+  // ---- API call ----------------------------------------------------------
+  function callApi(path, payload, signal) {
+    var cfg = window.APP_CONFIG || {};
+    if (!cfg.apiUrl || !cfg.apiKey) {
+      return Promise.reject(new UserError("The app is not connected to its API yet. config.js is generated when the app is deployed."));
+    }
+    return fetch(String(cfg.apiUrl).replace(/\/+$/, "") + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": cfg.apiKey },
+      body: JSON.stringify(payload),
+      signal: signal
+    }).then(function (res) {
+      return res.json().then(function (data) { return { res: res, data: data }; },
+                             function () { return { res: res, data: null }; });
+    }, function (err) {
+      if (err && err.name === "AbortError") { throw err; }
+      throw new UserError("Network error. Check your connection and try again.");
+    }).then(function (result) {
+      var res = result.res;
+      var data = result.data;
+      var message = data && typeof data.message === "string" ? data.message.slice(0, 300) : "";
+      if (!res.ok) {
+        if (res.status === 403) {
+          throw new UserError("Access denied. The API key in config.js is missing or wrong.");
+        }
+        if (res.status === 429 && (message === "Limit Exceeded")) {
+          throw new UserError("The daily request limit was reached. Try again tomorrow.");
+        }
+        if (res.status === 429 && (!message || message === "Too Many Requests")) {
+          throw new UserError("Too many requests right now. Wait a few seconds and try again.");
+        }
+        throw new UserError(message || "The request failed (HTTP " + res.status + ").");
+      }
+      if (!data || typeof data.text !== "string") {
+        throw new UserError("The server sent an unexpected response.");
+      }
+      return data;
+    });
+  }
+
+  // Menu Listing: the text is shown first, then the dish picture is requested.
+  function startPicture(key, text) {
+    var def = WIDGETS[key];
+    if (imgControllers[key]) { imgControllers[key].abort(); }
+    clearPicture(key);
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.timedOut = true; controller.abort(); }, REQUEST_TIMEOUT_MS);
+    imgControllers[key] = controller;
+    imageBusy[key] = true;
+    refreshButtons();
+
+    callApi(def.picturePath, { menuListing: text }, controller.signal)
+      .then(function (data) {
+        if (controller.signal.aborted) { return; }
+        // One picture for each meal in the listing. None means the listing has no meal.
+        showPictures(key, Array.isArray(data.images) ? data.images : [],
+          "No meal was found in the listing, so no picture was made.");
+      }, function (err) {
+        if (err && err.name === "AbortError") {
+          if (controller.timedOut) { showPictureError(key, "The picture took too long. Please try again."); }
+          return; // otherwise: cancelled by Reset or a new run
+        }
+        showPictureError(key, err instanceof UserError ? err.message : "The picture could not be created.");
+      })
+      .then(function () {
+        clearTimeout(timer);
+        if (imgControllers[key] === controller) {
+          delete imgControllers[key];
+          imageBusy[key] = false;
+        }
+        refreshButtons();
+      });
+  }
+
+  function handleResult(key, data) {
+    var def = WIDGETS[key];
+    if (def.preview) {
+      // One labeled picture for each added or removed ingredient. When the order has none,
+      // the server says so (blank) and only the short text is shown.
+      var pictures = Array.isArray(data.images) ? data.images : [];
+      showPictures(key, pictures, "", !!data.removed);
+      setOutput(key, data.text, { caption: !data.blank });
+      return;
+    }
+    setOutput(key, data.text);
+    if (def.picturePath) { startPicture(key, data.text); }
+  }
+
+  // ---- Running widgets ---------------------------------------------------
+  function run(key) {
+    if (running[key]) { return Promise.resolve(false); }
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.timedOut = true; controller.abort(); }, REQUEST_TIMEOUT_MS);
+    controllers[key] = controller;
+    running[key] = true;
+    setError(key, "");
+    refreshButtons();
+
+    return Promise.resolve()
+      .then(function () { return WIDGETS[key].build(); })
+      .then(function (payload) { return callApi(WIDGETS[key].path, payload, controller.signal); })
+      .then(function (data) {
+        if (controller.signal.aborted) { return false; }
+        handleResult(key, data);
+        return true;
+      }, function (err) {
+        if (err && err.name === "AbortError") {
+          if (controller.timedOut) { setError(key, "The request took too long. Please try again."); }
+          return false; // otherwise: cancelled by Reset
+        }
+        setError(key, err instanceof UserError ? err.message : "Something went wrong. Please try again.");
+        return false;
+      })
+      .then(function (ok) {
+        clearTimeout(timer);
+        if (controllers[key] === controller) {
+          delete controllers[key];
+          running[key] = false;
+        }
+        refreshButtons();
+        return ok;
+      });
+  }
+
+  // Each widget uses the output of the one before it, so Run All goes in order.
+  // The two preview widgets do not depend on each other and run together.
+  function runAll() {
+    if (allRunning) { return; }
+    allRunning = true;
+    refreshButtons();
+    run("detected")
+      .then(function (ok) { return ok && run("menu"); })
+      .then(function (ok) { return ok && run("summary"); })
+      .then(function (ok) { return ok && Promise.all([run("added"), run("removed")]); })
+      .then(function () { allRunning = false; refreshButtons(); },
+            function () { allRunning = false; refreshButtons(); });
+  }
+
+  function reset() {
+    Object.keys(controllers).forEach(function (key) { controllers[key].abort(); });
+    Object.keys(imgControllers).forEach(function (key) { imgControllers[key].abort(); });
+    controllers = {};
+    imgControllers = {};
+    running = {};
+    imageBusy = {};
+    clearFile();
+    $("correction").value = "";
+    $("request").value = "";
+    $("otherAllergy").value = "";
+    $("cookingTime").selectedIndex = 0;
+    $("dietary").selectedIndex = 0;
+    ["allergy1", "allergy2", "allergy3"].forEach(function (id) { $(id).selectedIndex = 0; });
+    $("language").selectedIndex = 0;
+    SLIDERS.forEach(function (def) { def.range.value = String(def.value); syncSlider(def); });
+    Object.keys(WIDGETS).forEach(clearOutput);
+    refreshButtons();
+  }
+
+  $("runAll").addEventListener("click", runAll);
+  $("reset").addEventListener("click", reset);
+
+  var cfg = window.APP_CONFIG || {};
+  $("configBanner").hidden = !!(cfg.apiUrl && cfg.apiKey);
+  refreshButtons();
+})();
+</script>
+</body>
+</html>

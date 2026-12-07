@@ -1,0 +1,301 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  C.O.M. - Customized Order Management. Static website (private S3 + CloudFront)
+  and a REST API (API Gateway + one Lambda per AI widget) that calls Amazon Bedrock.
+
+Parameters:
+  ModelId:
+    Type: String
+    Default: global.anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Bedrock model or inference profile ID used by every AI widget.
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Handler: app.lambda_handler
+    Timeout: 25 # API Gateway stops waiting at 29 seconds
+    MemorySize: 512
+    Environment:
+      Variables:
+        MODEL_ID: !Ref ModelId
+        ALLOWED_ORIGIN: !Sub "https://${FrontendDistribution.DomainName}"
+        # Sent to Wikimedia Commons when looking up photos (their policy asks for a descriptive agent).
+        USER_AGENT: !Sub "COM-Customized-Order-Management/1.0 (https://${FrontendDistribution.DomainName})"
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # API: API Gateway REST API, stage "prod", API key + usage plan
+  # The key only limits use and spend. It is NOT authentication.
+  # ---------------------------------------------------------------------------
+  ComApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub "${AWS::StackName}-api"
+      StageName: prod
+      Cors:
+        AllowOrigin: !Sub "'https://${FrontendDistribution.DomainName}'"
+        AllowMethods: "'POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,x-api-key'"
+      Auth:
+        ApiKeyRequired: true
+        AddApiKeyRequiredToCorsPreflight: false
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          UsagePlanName: !Sub "${AWS::StackName}-usage-plan"
+          Throttle:
+            RateLimit: 2
+            BurstLimit: 5
+          Quota:
+            Limit: 1000
+            Period: DAY
+      # Errors produced by API Gateway itself (missing key 403, throttled 429,
+      # timeout 504) need the CORS header too, or the browser hides the message.
+      GatewayResponses:
+        DEFAULT_4XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'https://${FrontendDistribution.DomainName}'"
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: !Sub "'https://${FrontendDistribution.DomainName}'"
+
+  # ---------------------------------------------------------------------------
+  # Bedrock permission shared by all functions: InvokeModel on exactly the
+  # chosen model, via its inference profile and its foundation model ARNs.
+  # ---------------------------------------------------------------------------
+  BedrockInvokePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Invoke only the chosen Bedrock model (no wildcards).
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: bedrock:InvokeModel
+            Resource:
+              - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
+              - !Sub
+                - "arn:aws:bedrock:${AWS::Region}::foundation-model/${BaseModelId}"
+                - BaseModelId: !Join ["", !Split ["global.", !Ref ModelId]]
+              - !Sub
+                - "arn:aws:bedrock:::foundation-model/${BaseModelId}"
+                - BaseModelId: !Join ["", !Split ["global.", !Ref ModelId]]
+
+  # ---------------------------------------------------------------------------
+  # Lambda functions: one per AI widget
+  # Pictures are drawn by the same text model as SVG illustrations, because no
+  # Bedrock image model is usable from this account (see README).
+  # ---------------------------------------------------------------------------
+  DetectedDishFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Widget "Detected Dish Name and Ingredients"
+      CodeUri: ../backend/detected_dish/
+      Policies:
+        - !Ref BedrockInvokePolicy
+      Events:
+        Post:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ComApi
+            Path: /detected-dish
+            Method: post
+
+  DetectedDishLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${DetectedDishFunction}"
+      RetentionInDays: 14
+
+  MenuListingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Widget "Menu Listing"
+      CodeUri: ../backend/menu_listing/
+      Policies:
+        - !Ref BedrockInvokePolicy
+      Events:
+        Post:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ComApi
+            Path: /menu-listing
+            Method: post
+
+  MenuListingLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${MenuListingFunction}"
+      RetentionInDays: 14
+
+  MenuImageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Widget "Menu Listing" pictures (one illustration for each meal in the listing)
+      CodeUri: ../backend/menu_image/
+      Policies:
+        - !Ref BedrockInvokePolicy
+      Events:
+        Post:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ComApi
+            Path: /menu-image
+            Method: post
+
+  MenuImageLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${MenuImageFunction}"
+      RetentionInDays: 14
+
+  OrderSummaryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Widget "Customized Order Summary"
+      CodeUri: ../backend/order_summary/
+      Policies:
+        - !Ref BedrockInvokePolicy
+      Events:
+        Post:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ComApi
+            Path: /order-summary
+            Method: post
+
+  OrderSummaryLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${OrderSummaryFunction}"
+      RetentionInDays: 14
+
+  AddedIngredientsPreviewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Widget "Added Ingredients Preview" (one illustration for each added ingredient)
+      CodeUri: ../backend/added_ingredients_preview/
+      Policies:
+        - !Ref BedrockInvokePolicy
+      Events:
+        Post:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ComApi
+            Path: /added-ingredients-preview
+            Method: post
+
+  AddedIngredientsPreviewLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AddedIngredientsPreviewFunction}"
+      RetentionInDays: 14
+
+  RemovedIngredientsPreviewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Widget "Removed Ingredients Preview" (one illustration for each removed ingredient)
+      CodeUri: ../backend/removed_ingredients_preview/
+      Policies:
+        - !Ref BedrockInvokePolicy
+      Events:
+        Post:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ComApi
+            Path: /removed-ingredients-preview
+            Method: post
+
+  RemovedIngredientsPreviewLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${RemovedIngredientsPreviewFunction}"
+      RetentionInDays: 14
+
+  # ---------------------------------------------------------------------------
+  # Website: private S3 bucket behind CloudFront (Origin Access Control)
+  # ---------------------------------------------------------------------------
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  FrontendOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        Description: Lets CloudFront read the private frontend bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "${AWS::StackName} frontend"
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        Origins:
+          - Id: frontend-bucket
+            # Regional REST endpoint of the bucket, not the s3-website endpoint.
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: frontend-bucket
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowOnlyThisCloudFrontDistribution
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+
+Outputs:
+  FrontendUrl:
+    Description: Website address
+    Value: !Sub "https://${FrontendDistribution.DomainName}"
+  ApiUrl:
+    Description: API base address (stage prod)
+    Value: !Sub "https://${ComApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  FrontendBucketName:
+    Description: S3 bucket that holds the website files
+    Value: !Ref FrontendBucket
+  DistributionId:
+    Description: CloudFront distribution ID (needed for cache invalidation)
+    Value: !Ref FrontendDistribution
+  ApiKeyId:
+    Description: API key ID (the key value is read at deploy time, not stored here)
+    Value: !Ref ComApiApiKey
