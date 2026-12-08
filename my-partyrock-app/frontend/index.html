@@ -3,131 +3,320 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0f1f3d">
+<meta name="description" content="C.O.M. turns a dish photo into a menu listing, lets customers customize the order, and produces a clear kitchen ticket.">
 <title>C.O.M. - Customized Order Management</title>
 <style>
   :root {
-    --bg: #0f1115;
-    --panel: #181b22;
-    --panel-2: #20242d;
-    --border: #2f3542;
-    --text: #e8eaf0;
-    --muted: #9aa3b5;
-    --accent: #b6f23a;
-    --accent-text: #15200a;
-    --danger: #ff7b7b;
-    --danger-bg: #3a1d1f;
-    --radius: 10px;
+    --bg: #f7f8fb;
+    --surface: #ffffff;
+    --surface-2: #f1f4f9;
+    --border: #e1e6ef;
+    --border-strong: #c9d1df;
+    --navy: #0f1f3d;
+    --text: #1d2a44;
+    --muted: #5b6780;
+    --blue: #1f5fd1;
+    --blue-dark: #174cab;
+    --blue-soft: #e8f0fd;
+    --green: #168a5c;
+    --green-soft: #e7f6ef;
+    --red: #c23535;
+    --red-soft: #fdeded;
+    --amber: #a86400;
+    --amber-soft: #fff4de;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow-sm: 0 1px 2px rgba(15, 31, 61, .06), 0 1px 3px rgba(15, 31, 61, .04);
+    --shadow: 0 4px 12px rgba(15, 31, 61, .06), 0 12px 32px rgba(15, 31, 61, .06);
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    font: 16px/1.6 var(--font);
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 64px; }
-  h1 { font-size: 1.5rem; margin: 8px 0; }
-  h2 { font-size: 1.15rem; margin: 32px 0 4px; }
-  h3 { font-size: 1rem; margin: 0; }
+  h1, h2, h3, h4 { color: var(--navy); letter-spacing: -0.01em; line-height: 1.2; }
+  h1 { font-size: clamp(2rem, 4.2vw, 3rem); margin: 0 0 16px; letter-spacing: -0.025em; }
+  h2 { font-size: 1.5rem; margin: 0 0 4px; }
+  h3 { font-size: 1.05rem; margin: 0; }
   p { margin: 4px 0 12px; }
+  a { color: var(--blue); }
   .muted { color: var(--muted); }
-  .toolbar {
-    position: sticky; top: 0; z-index: 5;
-    display: flex; gap: 8px; flex-wrap: wrap;
-    padding: 10px 0; margin-bottom: 8px;
-    background: linear-gradient(var(--bg) 85%, transparent);
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Header ---------- */
+  .site-header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--border);
   }
+  .site-header .wrap { display: flex; align-items: center; gap: 20px; min-height: 68px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--navy); min-width: 0; }
+  .brand-mark {
+    flex: none; width: 40px; height: 40px; border-radius: 11px;
+    display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, #1f5fd1, #0f1f3d);
+    box-shadow: 0 4px 10px rgba(31, 95, 209, .3);
+  }
+  .brand-text { display: grid; line-height: 1.2; min-width: 0; }
+  .brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: .02em; }
+  .brand-sub { font-size: .75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav { display: flex; gap: 4px; margin-left: 12px; }
+  .nav a {
+    color: var(--muted); text-decoration: none; font-weight: 600; font-size: .92rem;
+    padding: 8px 12px; border-radius: 8px;
+  }
+  .nav a:hover { color: var(--navy); background: var(--surface-2); }
+  .nav a:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .toolbar { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  /* ---------- Buttons ---------- */
   .btn {
-    appearance: none; cursor: pointer;
-    border: 1px solid var(--border); border-radius: 8px;
-    background: var(--panel-2); color: var(--text);
-    padding: 10px 16px; font: inherit; font-weight: 600;
+    appearance: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid var(--border-strong); border-radius: 10px;
+    background: var(--surface); color: var(--navy);
+    padding: 10px 18px; font: inherit; font-weight: 600; font-size: .95rem; line-height: 1.2;
+    box-shadow: var(--shadow-sm);
+    transition: background-color .15s, border-color .15s, box-shadow .15s, transform .05s;
   }
-  .btn:hover:not(:disabled) { border-color: var(--muted); }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-  .btn.small { padding: 4px 10px; font-size: .85rem; }
+  .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--muted); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:focus-visible { outline: 3px solid rgba(31, 95, 209, .45); outline-offset: 2px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--blue-dark); border-color: var(--blue-dark); }
+  .btn.small { padding: 6px 12px; font-size: .85rem; border-radius: 8px; box-shadow: none; }
+  .btn svg { flex: none; }
+
+  /* ---------- Banner / errors ---------- */
   .banner {
-    border: 1px solid var(--danger); background: var(--danger-bg);
-    color: var(--danger); border-radius: var(--radius);
-    padding: 10px 14px; margin: 8px 0;
+    display: flex; gap: 10px; align-items: flex-start;
+    border: 1px solid #f0c6c6; border-left: 4px solid var(--red); background: var(--red-soft);
+    color: #7d1f1f; border-radius: var(--radius-sm); padding: 12px 16px; margin: 20px 0 0;
   }
+  .callout {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--blue-soft); border: 1px solid #cddcf7; color: #1d3f7d;
+    border-radius: var(--radius-sm); padding: 10px 14px; margin: 0 0 16px; font-size: .92rem;
+  }
+  .callout svg { flex: none; margin-top: 3px; }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 56px 0 32px; background:
+    radial-gradient(900px 340px at 85% -10%, rgba(31, 95, 209, .10), transparent 70%),
+    radial-gradient(700px 300px at 0% 0%, rgba(22, 138, 92, .07), transparent 70%); }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px;
+    padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--green); background: var(--green-soft); border: 1px solid #c4e8d6;
+  }
+  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .hero-lead { font-size: 1.15rem; color: var(--muted); max-width: 720px; margin: 0 0 28px; }
+  .overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; padding: 0; margin: 0; }
+  .overview li {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow-sm); display: grid; gap: 4px; align-content: start;
+  }
+  .overview .num {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--blue-soft); color: var(--blue); font-weight: 800; margin-bottom: 6px;
+  }
+  .overview strong { color: var(--navy); font-size: 1.02rem; }
+  .overview span.d { color: var(--muted); font-size: .92rem; }
+
+  /* ---------- Steps ---------- */
+  .steps { padding: 16px 0 24px; }
+  .step { position: relative; padding: 32px 0 8px 64px; scroll-margin-top: 84px; }
+  .step::before {
+    content: ""; position: absolute; left: 21px; top: 84px; bottom: -24px; width: 2px;
+    background: linear-gradient(var(--border-strong), var(--border)); border-radius: 2px;
+  }
+  .step:last-of-type::before { display: none; }
+  .step-num {
+    position: absolute; left: 0; top: 32px; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800; font-size: 1.15rem; color: #fff;
+    background: var(--blue); box-shadow: 0 0 0 6px var(--blue-soft);
+  }
+  .step-head { margin-bottom: 18px; }
+  .step-head .kicker { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+  .step-head p { color: var(--muted); max-width: 720px; margin: 6px 0 0; }
+  .sub-title { font-size: 1rem; margin: 28px 0 2px; }
+
+  /* ---------- Fields ---------- */
   .field {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 12px; margin: 12px 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin: 12px 0; box-shadow: var(--shadow-sm);
   }
-  .field > label, .field > .label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .field > label, .field > .label, .field > .slider-head > label { display: block; font-weight: 700; color: var(--navy); margin-bottom: 8px; font-size: .95rem; }
+  .field .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
   .badge {
-    display: inline-block; margin-left: 6px; padding: 0 8px;
-    border-radius: 999px; background: var(--panel-2); color: var(--muted);
-    font-size: .75rem; font-weight: 500;
+    display: inline-block; margin-left: 6px; padding: 1px 9px; vertical-align: 1px;
+    border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    font-size: .72rem; font-weight: 600; letter-spacing: .02em;
   }
+  .badge.req { background: var(--amber-soft); color: var(--amber); border-color: #f2d9a6; }
   textarea, select, input[type="text"] {
     width: 100%; font: inherit; font-size: 16px; /* 16px stops iOS zoom */
-    color: var(--text); background: var(--bg);
-    border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    color: var(--text); background: #fff;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 11px 13px;
+    transition: border-color .15s, box-shadow .15s;
   }
-  textarea { min-height: 96px; resize: vertical; }
-  textarea:focus, select:focus, input:focus-visible, .btn:focus-visible, .drop:focus-within {
-    outline: 2px solid var(--accent); outline-offset: 1px;
+  textarea::placeholder, input::placeholder { color: #8892a6; }
+  textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b6780' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
   }
-  .grid { display: grid; gap: 12px; }
+  textarea:hover, select:hover, input[type="text"]:hover { border-color: var(--muted); }
+  textarea:focus, select:focus, input[type="text"]:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(31, 95, 209, .2);
+  }
+  .drop:focus-within { outline: 3px solid rgba(31, 95, 209, .45); outline-offset: 2px; }
+  .grid { display: grid; gap: 16px; }
   .grid.two { grid-template-columns: 1fr 1fr; }
   .grid.three { grid-template-columns: repeat(3, 1fr); }
   .grid > .field { margin: 0; }
-  .stack { display: grid; gap: 12px; margin: 12px 0; }
+  .grid.top { align-items: start; }
+  .stack { display: grid; gap: 16px; margin: 0; align-content: start; }
+  .stack > .field { margin: 0; }
+  .field.fill { display: flex; flex-direction: column; }
+  .field.fill textarea { flex: 1; min-height: 160px; }
 
   /* Upload */
   .drop {
-    display: block; text-align: center; cursor: pointer;
-    border: 2px dashed var(--border); border-radius: var(--radius);
-    padding: 24px 12px; color: var(--muted);
+    position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; cursor: pointer;
+    border: 2px dashed var(--border-strong); border-radius: var(--radius);
+    background: var(--surface-2); padding: 28px 16px; color: var(--muted);
+    transition: border-color .15s, background-color .15s;
   }
-  .drop:hover { border-color: var(--accent); }
+  .field > label.drop { display: grid; font-weight: 400; margin-bottom: 0; color: var(--muted); }
+  .drop:hover { border-color: var(--blue); background: var(--blue-soft); }
   .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .file-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .drop .drop-icon {
+    width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+    background: #fff; color: var(--blue); border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 6px;
+  }
+  .drop strong { color: var(--navy); font-size: 1rem; }
+  .drop small { font-size: .84rem; line-height: 1.45; max-width: 360px; }
+  .drop .browse { margin-top: 8px; color: var(--blue); font-weight: 700; font-size: .9rem; }
+  .file-row {
+    display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px;
+    border: 1px solid #c4e8d6; background: var(--green-soft); border-radius: var(--radius-sm);
+  }
   .file-row[hidden] { display: none; }
-  .file-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
-  .file-row .name { flex: 1; word-break: break-all; }
+  .file-row img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+  .file-row .name { flex: 1; word-break: break-all; font-weight: 600; color: var(--navy); font-size: .92rem; }
+  .file-row .name::before { content: "\2713  "; color: var(--green); font-weight: 800; }
+  .error-inline { color: var(--red); margin: 10px 0 0; font-size: .92rem; font-weight: 600; }
 
   /* Sliders */
-  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 8px 0 0; }
-  .ticks { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
-  .ticks span.on { color: var(--accent); font-weight: 700; }
+  .slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .slider-head label { margin-bottom: 4px; }
+  .slider-value {
+    font-size: .8rem; font-weight: 700; color: var(--blue); background: var(--blue-soft);
+    border-radius: 999px; padding: 1px 10px; min-width: 64px; text-align: center;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 6px 0 0; cursor: pointer; --pct: 25%;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 999px;
+    background: linear-gradient(to right, var(--blue) var(--pct), var(--border) var(--pct));
+  }
+  input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--border); }
+  input[type="range"]::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--blue); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--blue); box-shadow: 0 2px 6px rgba(15, 31, 61, .25);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--blue); box-shadow: 0 2px 6px rgba(15, 31, 61, .25);
+  }
+  input[type="range"]:focus-visible { outline: 3px solid rgba(31, 95, 209, .45); outline-offset: 4px; border-radius: 8px; }
+  .ticks { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: 2px; }
+  .ticks span.on { color: var(--blue); font-weight: 800; }
 
-  /* Output boxes */
-  .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow: hidden; margin: 12px 0; }
+  /* ---------- Result boxes ---------- */
+  .box {
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+    overflow: hidden; margin: 16px 0; box-shadow: var(--shadow);
+  }
   .box > header {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 12px; background: var(--accent); color: var(--accent-text);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border);
   }
-  .box > header .btn { background: rgba(0,0,0,.12); color: var(--accent-text); border-color: rgba(0,0,0,.25); }
-  .box .actions { display: flex; gap: 6px; }
-  .box .content { padding: 12px; min-height: 64px; }
-  .box .placeholder { color: var(--muted); margin: 0; }
+  .box > header h3 { display: flex; align-items: center; gap: 10px; font-size: 1rem; }
+  .box > header h3::before {
+    content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft);
+  }
+  .box.has-result > header h3::before { background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+  .box .actions { display: flex; gap: 8px; flex: none; }
+  .box .actions .btn:first-child { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .box .actions .btn:first-child:hover:not(:disabled) { background: var(--blue-dark); border-color: var(--blue-dark); }
+  .box .content { padding: 18px; min-height: 96px; }
+  .box .placeholder {
+    margin: 0; color: var(--muted); display: flex; align-items: center; gap: 10px; font-size: .94rem;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 18px; background: var(--bg);
+  }
+  .box .placeholder::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
   .box .error {
-    margin: 0 0 8px; padding: 8px 10px; border-radius: 8px;
-    color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger);
+    display: flex; gap: 10px; align-items: flex-start;
+    margin: 0 0 12px; padding: 12px 14px; border-radius: var(--radius-sm);
+    color: #7d1f1f; background: var(--red-soft); border: 1px solid #f0c6c6; border-left: 4px solid var(--red);
   }
-  .box .spinner { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-bottom: 8px; }
+  .box .error::before {
+    content: "!"; flex: none; width: 20px; height: 20px; border-radius: 50%; margin-top: 1px;
+    background: var(--red); color: #fff; font-weight: 800; font-size: .8rem; display: grid; place-items: center;
+  }
+  .box .error[hidden] { display: none; }
+  .box .spinner {
+    display: flex; align-items: center; gap: 12px; color: var(--blue); font-weight: 600; font-size: .94rem;
+    margin-bottom: 12px; padding: 12px 14px; background: var(--blue-soft); border-radius: var(--radius-sm);
+    position: relative; overflow: hidden;
+  }
+  .box .spinner::after {
+    content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 40%; background: var(--blue); border-radius: 3px;
+    animation: slide 1.4s ease-in-out infinite;
+  }
   .box .spinner i {
-    width: 18px; height: 18px; border-radius: 50%;
-    border: 3px solid var(--border); border-top-color: var(--accent);
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 3px solid #bcd1f6; border-top-color: var(--blue);
     animation: spin 0.8s linear infinite;
   }
-  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0 0 12px; }
-  .gallery.below { margin: 12px 0 0; }
-  .gallery figure { margin: 0; }
-  .gallery img {
-    display: block; width: 100%; height: auto;
-    border-radius: 8px; border: 1px solid var(--border); background: #ffffff;
+
+  .out { overflow-wrap: anywhere; color: var(--text); }
+  .out > :first-child { margin-top: 0; }
+  .out > :last-child { margin-bottom: 0; }
+  .out h1, .out h2, .out h3, .out h4 { margin: 18px 0 6px; font-size: 1.05rem; }
+  .out ul, .out ol { padding-left: 1.3em; margin: 6px 0 12px; }
+  .out li { margin: 3px 0; }
+  .out li::marker { color: var(--blue); }
+  .out strong { color: var(--navy); }
+  .out hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+  .out.caption { color: var(--muted); font-size: .9rem; }
+
+  /* Galleries */
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 0 0 14px; }
+  .gallery.below { margin: 18px 0 0; padding-top: 18px; border-top: 1px solid var(--border); }
+  .gallery figure {
+    margin: 0; padding: 8px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); display: flex; flex-direction: column;
   }
+  .gallery img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
   .gallery img.photo { aspect-ratio: 4 / 3; object-fit: cover; }
-  .gallery figcaption { margin-top: 4px; font-size: .95rem; text-align: center; overflow-wrap: anywhere; }
-  .gallery .credit { margin-top: 2px; font-size: .75rem; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
+  .gallery figcaption { margin-top: 8px; font-size: .94rem; font-weight: 700; color: var(--navy); text-align: center; overflow-wrap: anywhere; }
+  .gallery .credit { margin-top: 2px; font-size: .72rem; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
   .gallery .credit a { color: var(--muted); text-decoration: underline; }
   .pic-wrap { position: relative; }
   /* The red X over a removed ingredient (works on photos and drawings). */
@@ -137,115 +326,282 @@
   }
   .gallery .error, .gallery .img-note { margin: 0; grid-column: 1 / -1; }
   .gallery .img-note { color: var(--muted); font-style: italic; }
+  .gallery .error.img-error {
+    display: flex; gap: 10px; padding: 10px 14px; border-radius: var(--radius-sm);
+    color: #7d1f1f; background: var(--red-soft); border: 1px solid #f0c6c6; border-left: 4px solid var(--red);
+  }
   .gallery.menu { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-  .out.caption { color: var(--muted); font-size: .9rem; }
-  .out { overflow-wrap: anywhere; }
-  .out > :first-child { margin-top: 0; }
-  .out > :last-child { margin-bottom: 0; }
-  .out ul, .out ol { padding-left: 1.4em; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .box .spinner i { animation-duration: 3s; } }
+  /* Added vs removed ingredients */
+  .box-added > header h3::before { background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+  .box-added { border-top: 4px solid var(--green); }
+  .box-added .gallery figure { border-color: #c4e8d6; background: #fbfefc; }
+  .box-added .gallery figcaption::before { content: "+ "; color: var(--green); font-weight: 800; }
+  .box-removed > header h3::before { background: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+  .box-removed { border-top: 4px solid var(--red); }
+  .box-removed .gallery figure { border-color: #f0c6c6; background: #fffafa; }
+  .box-removed .gallery figcaption { color: #7d1f1f; }
+  .box-removed .gallery figcaption::before { content: "\2212  "; color: var(--red); font-weight: 800; }
 
+  /* ---------- Kitchen ticket ---------- */
+  .box-summary { border: 1px solid var(--border-strong); border-top: 4px solid var(--navy); }
+  .box-summary > header { background: var(--navy); border-bottom: 0; }
+  .box-summary > header h3 { color: #fff; }
+  .box-summary > header h3::before { background: #8fb4f5; box-shadow: 0 0 0 4px rgba(255, 255, 255, .15); }
+  .box-summary.has-result > header h3::before { background: #5fd6a2; box-shadow: 0 0 0 4px rgba(95, 214, 162, .2); }
+  .box-summary .actions .btn:first-child { background: #fff; border-color: #fff; color: var(--navy); }
+  .box-summary .actions .btn:first-child:hover:not(:disabled) { background: var(--blue-soft); border-color: var(--blue-soft); }
+  .box-summary .actions .btn:not(:first-child) { background: transparent; border-color: rgba(255, 255, 255, .5); color: #fff; }
+  .box-summary .actions .btn:not(:first-child):hover:not(:disabled) { background: rgba(255, 255, 255, .12); }
+  .box-summary .content { background: var(--bg); }
+  .out.ticket-on {
+    position: relative; background: #fff; border: 1px solid var(--border-strong); border-radius: 6px;
+    padding: 0; max-width: 640px; margin: 0 auto; overflow: hidden; box-shadow: var(--shadow);
+    font-size: 1rem;
+  }
+  .out.ticket-on::before, .out.ticket-on::after {
+    content: ""; display: block; height: 10px;
+    background: radial-gradient(circle at 8px 0, var(--bg) 6px, transparent 6.5px) 0 0 / 16px 10px repeat-x;
+  }
+  .out.ticket-on::after { background: radial-gradient(circle at 8px 10px, var(--bg) 6px, transparent 6.5px) 0 0 / 16px 10px repeat-x; }
+  .tk-sec { padding: 14px 20px 14px 22px; border-left: 6px solid var(--border-strong); border-top: 1px dashed var(--border-strong); }
+  .tk-sec:first-of-type { border-top: 0; }
+  .tk-sec > :first-child { margin-top: 0; font-weight: 700; color: var(--navy); }
+  .tk-sec > :last-child { margin-bottom: 0; }
+  .tk-sec ul { margin: 6px 0 0; padding-left: 1.3em; }
+  .tk-id { background: var(--navy); border-left-color: #5fd6a2; border-top: 0; }
+  .tk-id > :first-child { color: #fff; font-family: var(--mono); font-size: 1.25rem; letter-spacing: .04em; }
+  .tk-id strong { color: #fff; }
+  .tk-dish { border-left-color: var(--blue); background: var(--blue-soft); }
+  .tk-dish > :first-child { font-size: 1.3rem; line-height: 1.3; }
+  .tk-ing { border-left-color: var(--border-strong); }
+  .tk-mod { border-left-color: var(--blue); }
+  .tk-taste { border-left-color: var(--amber); }
+  .tk-cook { border-left-color: var(--amber); }
+  .tk-diet { border-left-color: var(--green); background: var(--green-soft); }
+  .tk-allergy { border-left-color: var(--red); background: var(--red-soft); color: #5e1313; }
+  .tk-allergy > :first-child { color: var(--red); font-size: 1.1rem; text-transform: uppercase; letter-spacing: .03em; }
+  .tk-allergy li { font-weight: 700; }
+  .tk-allergy li::marker { color: var(--red); }
+
+  .step-note { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+
+  /* ---------- Footer ---------- */
+  .site-footer { margin-top: 40px; padding: 28px 0 40px; border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: .88rem; }
+  .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  .site-footer strong { color: var(--navy); }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .box .spinner i { animation-duration: 3s; }
+    .box .spinner::after { animation: none; width: 100%; opacity: .35; }
+    .btn { transition: none; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 960px) {
+    .nav { display: none; }
+    .overview { grid-template-columns: 1fr; }
+    .overview li { grid-template-columns: 32px 1fr; column-gap: 12px; }
+    .overview .num { grid-row: span 2; margin: 0; }
+    .grid.three { grid-template-columns: 1fr 1fr; }
+  }
   @media (max-width: 720px) {
-    .grid.two, .grid.three { grid-template-columns: 1fr; }
+    .site-header .wrap { flex-wrap: wrap; gap: 8px 12px; padding-top: 10px; padding-bottom: 10px; }
+    .toolbar { margin-left: 0; width: 100%; }
     .toolbar .btn { flex: 1; }
+    .hero { padding: 32px 0 20px; }
+    .grid.two, .grid.three { grid-template-columns: 1fr; }
+    .step { padding-left: 0; padding-top: 28px; }
+    .step::before { display: none; }
+    .step-num { position: static; width: 38px; height: 38px; font-size: 1rem; margin-bottom: 10px; box-shadow: 0 0 0 5px var(--blue-soft); }
+    .box .content { padding: 14px; }
+    .box > header { flex-wrap: wrap; }
+    .tk-sec { padding: 12px 14px 12px 16px; }
+  }
+  @media (max-width: 420px) {
+    .wrap { padding: 0 14px; }
+    .brand-sub { display: none; }
+    .gallery { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .gallery.menu { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>C.O.M. - Customized Order Management</h1>
-  <p class="muted">Turn a dish photo or description into a polished menu listing. Then let customers customize it with taste preferences, cooking instructions, dietary needs, and allergy alerts. The flow generates a clear, icon-coded kitchen ticket with preview images showing cooks exactly which ingredients to add or remove.</p>
 
-  <div class="toolbar">
-    <button class="btn primary" id="runAll" type="button">Run All</button>
-    <button class="btn" id="reset" type="button">Reset</button>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="C.O.M. home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M8 9c0-1.5 1-1.5 1-3M12 9c0-1.5 1-1.5 1-3M16 9c0-1.5 1-1.5 1-3"/></svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">C.O.M.</span>
+        <span class="brand-sub">Customized Order Management</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Workflow steps">
+      <a href="#step1">1. Menu</a>
+      <a href="#step2">2. Customize</a>
+      <a href="#step3">3. Kitchen ticket</a>
+    </nav>
+    <div class="toolbar">
+      <button class="btn primary" id="runAll" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+        Run All
+      </button>
+      <button class="btn" id="reset" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset
+      </button>
+    </div>
   </div>
-  <div class="banner" id="configBanner" role="alert" hidden>
-    The app is not connected to its API yet. config.js is generated when the app is deployed.
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><i></i> AI-assisted kitchen workflow</span>
+    <h1>From dish photo to kitchen-ready ticket</h1>
+    <p class="hero-lead">C.O.M. turns a photo or description of a dish into a polished menu listing. Customers then adjust taste, cooking time, diet and allergies, and the kitchen gets one clear ticket with pictures of what to add and what to leave out.</p>
+    <ol class="overview" aria-label="How it works">
+      <li><span class="num">1</span><strong>Create the menu listing</strong><span class="d">Upload a dish photo or type a description. The AI names the dish and lists its ingredients.</span></li>
+      <li><span class="num">2</span><strong>Customize the order</strong><span class="d">Set salt, sugar and spice, add requests, choose a diet and flag allergies.</span></li>
+      <li><span class="num">3</span><strong>Get the kitchen ticket</strong><span class="d">Get a scannable ticket in English, Mandarin or Malay with ingredient previews.</span></li>
+    </ol>
+    <div class="banner" id="configBanner" role="alert" hidden>
+      <span>The app is not connected to its API yet. config.js is generated when the app is deployed.</span>
+    </div>
   </div>
+</section>
+
+<div class="wrap steps">
 
   <!-- Step 1 -->
-  <h2>Step 1: Create Menu Listing</h2>
-  <p class="muted">Upload a photo of the dish and the AI will attempt to guess details about the dish and its ingredients. Any mistakes can be corrected using the Correction box. The menu listing finalizes and organizes the details for easy viewing.</p>
-
-  <div class="field">
-    <span class="label">Upload Dish Photo <span class="badge">Optional</span></span>
-    <label class="drop" for="photo">
-      <input type="file" id="photo" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.doc,.xlsx,.xls,.csv,.html,.htm,.txt,.md,image/png,image/jpeg,image/gif,image/webp">
-      <strong>Upload a photo of the dish.</strong><br>
-      <small>Tap or click to choose a file. Images (JPG, PNG, WebP, GIF) or documents (PDF, DOCX, TXT and similar). Maximum 3 MB.</small>
-    </label>
-    <div class="file-row" id="fileRow" hidden>
-      <img id="fileThumb" alt="Selected dish photo preview" hidden>
-      <span class="name" id="fileName"></span>
-      <button class="btn small" id="fileClear" type="button">Remove</button>
+  <section class="step" id="step1" aria-labelledby="step1-title">
+    <span class="step-num" aria-hidden="true">1</span>
+    <div class="step-head">
+      <div class="kicker">Step 1 of 3</div>
+      <h2 id="step1-title">Create Menu Listing</h2>
+      <p>Upload a photo of the dish and the AI will guess the dish and its ingredients. Fix any mistakes in the Correction box. The menu listing then organizes the details for easy viewing.</p>
     </div>
-    <p class="error-inline" id="fileError" role="alert" style="color: var(--danger); margin: 8px 0 0;" hidden></p>
-  </div>
 
-  <div id="box-detected"></div>
+    <div class="callout" role="note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>Provide at least one: a dish photo, a written description in the Correction box, or both.</span>
+    </div>
 
-  <div class="field">
-    <label for="correction">Correction <span class="badge">Optional</span></label>
-    <textarea id="correction" maxlength="4000" placeholder="Classic Burger: beef patty, lettuce, tomato, cheese, bun, pickles"></textarea>
-  </div>
+    <div class="grid two top">
+      <div class="field">
+        <span class="label">Upload Dish Photo <span class="badge req">Photo or description</span></span>
+        <label class="drop" for="photo">
+          <input type="file" id="photo" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.docx,.doc,.xlsx,.xls,.csv,.html,.htm,.txt,.md,image/png,image/jpeg,image/gif,image/webp">
+          <span class="drop-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"/><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/></svg>
+          </span>
+          <strong>Upload a photo of the dish.</strong>
+          <small>Images (JPG, PNG, WebP, GIF) or documents (PDF, DOCX, TXT and similar). Maximum 3 MB.</small>
+          <span class="browse">Tap or click to choose a file</span>
+        </label>
+        <div class="file-row" id="fileRow" hidden>
+          <img id="fileThumb" alt="Selected dish photo preview" hidden>
+          <span class="name" id="fileName"></span>
+          <button class="btn small" id="fileClear" type="button">Remove</button>
+        </div>
+        <p class="error-inline" id="fileError" role="alert" hidden></p>
+      </div>
 
-  <div id="box-menu"></div>
+      <div class="field fill">
+        <label for="correction">Correction <span class="badge req">Photo or description</span></label>
+        <textarea id="correction" maxlength="4000" placeholder="Classic Burger: beef patty, lettuce, tomato, cheese, bun, pickles"></textarea>
+        <p class="hint">Describe the dish yourself, or correct what the AI detected. This text is treated as the source of truth.</p>
+      </div>
+    </div>
+
+    <div id="box-detected"></div>
+    <div id="box-menu"></div>
+  </section>
 
   <!-- Step 2 -->
-  <h2>Step 2: Customize Order</h2>
-  <p class="muted">Customer can request certain modifications for their meal based on the existing menu. The customizations are kept minimal to preserve the authentic taste of the dish.</p>
+  <section class="step" id="step2" aria-labelledby="step2-title">
+    <span class="step-num" aria-hidden="true">2</span>
+    <div class="step-head">
+      <div class="kicker">Step 2 of 3</div>
+      <h2 id="step2-title">Customize Order</h2>
+      <p>The customer can request changes to the meal from the menu. Customizations are kept small to preserve the authentic taste of the dish. Every setting here is optional.</p>
+    </div>
 
-  <div class="grid three" id="sliders"></div>
+    <h3 class="sub-title">Taste preferences</h3>
+    <div class="grid three" id="sliders"></div>
 
-  <div class="grid two" style="margin-top: 12px;">
+    <h3 class="sub-title">Requests and cooking</h3>
+    <div class="grid two top">
+      <div class="field fill">
+        <label for="request">Customer Special Request <span class="badge">Optional</span></label>
+        <textarea id="request" maxlength="4000" placeholder="Enter your preferred dish modifications, ingredients to add or remove, and special requirements."></textarea>
+        <p class="hint">Example: extra prawns, no coriander, sauce on the side.</p>
+      </div>
+      <div class="stack">
+        <div class="field">
+          <label for="cookingTime">Additional Cooking Time</label>
+          <select id="cookingTime"></select>
+        </div>
+        <div class="field">
+          <label for="dietary">Dietary Preferences</label>
+          <select id="dietary"></select>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Allergy information</h3>
+    <p class="muted" style="margin-top: 0;">Select up to three allergies. They appear in a red alert on the kitchen ticket.</p>
+    <div class="grid three">
+      <div class="field"><label for="allergy1">Allergy 1</label><select id="allergy1"></select></div>
+      <div class="field"><label for="allergy2">Allergy 2</label><select id="allergy2"></select></div>
+      <div class="field"><label for="allergy3">Allergy 3</label><select id="allergy3"></select></div>
+    </div>
     <div class="field">
-      <label for="request">Customer Special Request <span class="badge">Optional</span></label>
-      <textarea id="request" maxlength="4000" placeholder="Enter your preferred dish modifications, ingredients to add or remove, and special requirements."></textarea>
+      <label for="otherAllergy">Other Additional Allergy <span class="badge">Optional</span></label>
+      <input type="text" id="otherAllergy" maxlength="500" placeholder="e.g. lactose intolerance, gluten sensitivity">
     </div>
-    <div class="stack" style="margin: 0;">
-      <div class="field" style="margin: 0;">
-        <label for="cookingTime">Additional Cooking Time</label>
-        <select id="cookingTime"></select>
-      </div>
-      <div class="field" style="margin: 0;">
-        <label for="dietary">Dietary Preferences</label>
-        <select id="dietary"></select>
-      </div>
-    </div>
-  </div>
-
-  <h3 style="margin-top: 24px;">Allergy Information</h3>
-  <p class="muted">Select any allergies that apply.</p>
-  <div class="grid three">
-    <div class="field"><label for="allergy1">Option 1</label><select id="allergy1"></select></div>
-    <div class="field"><label for="allergy2">Option 2</label><select id="allergy2"></select></div>
-    <div class="field"><label for="allergy3">Option 3</label><select id="allergy3"></select></div>
-  </div>
-  <div class="field">
-    <label for="otherAllergy">Other Additional Allergy <span class="badge">Optional</span></label>
-    <input type="text" id="otherAllergy" maxlength="500" placeholder="e.g. lactose intolerance, gluten sensitivity">
-  </div>
+  </section>
 
   <!-- Step 3 -->
-  <h2>Step 3: Order Summary</h2>
-  <p class="muted">Review the generated order summary and ingredient preview images.</p>
-  <div class="field">
-    <label for="language">Order Summary Language</label>
-    <select id="language">
-      <option>English</option>
-      <option>Mandarin</option>
-      <option>Malay</option>
-    </select>
-  </div>
+  <section class="step" id="step3" aria-labelledby="step3-title">
+    <span class="step-num" aria-hidden="true">3</span>
+    <div class="step-head">
+      <div class="kicker">Step 3 of 3</div>
+      <h2 id="step3-title">Kitchen Ticket</h2>
+      <p>Choose the language for the kitchen, then run the summary. Review the ticket and the ingredient preview pictures.</p>
+    </div>
 
-  <div id="box-summary"></div>
-  <div class="grid two">
-    <div id="box-added"></div>
-    <div id="box-removed"></div>
-  </div>
+    <div class="field">
+      <label for="language">Order Summary Language</label>
+      <select id="language">
+        <option>English</option>
+        <option>Mandarin</option>
+        <option>Malay</option>
+      </select>
+    </div>
+
+    <div id="box-summary"></div>
+    <h3 class="sub-title">Ingredient previews</h3>
+    <p class="step-note" style="margin: 0 0 4px;">These need the kitchen ticket first. Green shows what to add. Red with a cross shows what to remove.</p>
+    <div class="grid two top">
+      <div id="box-added"></div>
+      <div id="box-removed"></div>
+    </div>
+  </section>
 </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span><strong>C.O.M.</strong> Customized Order Management</span>
+    <span>AI by Amazon Bedrock. Photos from Wikimedia Commons, with credit shown.</span>
+  </div>
+</footer>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@18.4.0/lib/marked.umd.min.js" integrity="sha384-vUaRGFVkFr7ghgFFXA20LIKbnOaZrNCljqd6HicD59YWjoGgJ6OaDtqar9i3ZFao" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -278,13 +634,18 @@
   var IMAGE_FORMATS = ["png", "jpeg", "gif", "webp"];
 
   var WIDGETS = {
-    detected: { title: "Detected Dish Name and Ingredients", path: "/detected-dish", build: buildDetected },
+    detected: { title: "Detected Dish Name and Ingredients", path: "/detected-dish", build: buildDetected,
+                hint: "Add a photo or a description above, then press Run to detect the dish." },
     // The menu text comes first. The dish picture is requested afterwards from /menu-image.
-    menu:     { title: "Menu Listing", path: "/menu-listing", build: buildMenu, picturePath: "/menu-image", pictureBelow: true },
-    summary:  { title: "Customized Order Summary", path: "/order-summary", build: buildSummary },
+    menu:     { title: "Menu Listing", path: "/menu-listing", build: buildMenu, picturePath: "/menu-image", pictureBelow: true,
+                hint: "Your menu listing and dish pictures appear here after the dish is detected." },
+    summary:  { title: "Customized Order Summary", path: "/order-summary", build: buildSummary,
+                hint: "Your kitchen ticket appears here. Create the menu listing first." },
     // One request returns the picture and the image prompt that made it.
-    added:    { title: "Added Ingredients Preview", path: "/added-ingredients-preview", build: buildPreview, preview: true },
-    removed:  { title: "Removed Ingredients Preview", path: "/removed-ingredients-preview", build: buildPreview, preview: true }
+    added:    { title: "Added Ingredients Preview", path: "/added-ingredients-preview", build: buildPreview, preview: true,
+                hint: "Pictures of ingredients to add appear here after the kitchen ticket." },
+    removed:  { title: "Removed Ingredients Preview", path: "/removed-ingredients-preview", build: buildPreview, preview: true,
+                hint: "Pictures of ingredients to remove appear here after the kitchen ticket." }
   };
 
   // ---- State -------------------------------------------------------------
@@ -320,9 +681,18 @@
     var field = document.createElement("div");
     field.className = "field";
 
+    var head = document.createElement("div");
+    head.className = "slider-head";
+
     var label = document.createElement("label");
     label.htmlFor = def.id;
     label.textContent = def.label;
+
+    var valueEl = document.createElement("span");
+    valueEl.className = "slider-value";
+    valueEl.setAttribute("aria-hidden", "true");
+    head.appendChild(label);
+    head.appendChild(valueEl);
 
     var range = document.createElement("input");
     range.type = "range";
@@ -341,11 +711,12 @@
       ticks.appendChild(span);
     });
 
-    field.appendChild(label);
+    field.appendChild(head);
     field.appendChild(range);
     field.appendChild(ticks);
     $("sliders").appendChild(field);
 
+    def.valueEl = valueEl;
     def.range = range;
     def.ticks = ticks;
     range.addEventListener("input", function () { syncSlider(def); });
@@ -355,6 +726,8 @@
   function syncSlider(def) {
     var index = Number(def.range.value);
     def.range.setAttribute("aria-valuetext", LEVELS[index]);
+    def.range.style.setProperty("--pct", (index / (LEVELS.length - 1) * 100) + "%");
+    def.valueEl.textContent = LEVELS[index];
     Array.prototype.forEach.call(def.ticks.children, function (span, i) {
       span.className = i === index ? "on" : "";
     });
@@ -364,7 +737,7 @@
   function makeBox(key) {
     var def = WIDGETS[key];
     var section = document.createElement("section");
-    section.className = "box";
+    section.className = "box box-" + key;
     section.setAttribute("aria-label", def.title);
 
     var header = document.createElement("header");
@@ -419,7 +792,7 @@
 
     var placeholder = document.createElement("p");
     placeholder.className = "placeholder";
-    placeholder.textContent = "The result appears here.";
+    placeholder.textContent = def.hint || "The result appears here.";
 
     content.appendChild(spinner);
     content.appendChild(error);
@@ -432,7 +805,7 @@
     $("box-" + key).appendChild(section);
 
     boxes[key] = {
-      runBtn: runBtn, copyBtn: copyBtn, spinner: spinner, spinnerText: spinnerText, error: error,
+      section: section, runBtn: runBtn, copyBtn: copyBtn, spinner: spinner, spinnerText: spinnerText, error: error,
       out: out, placeholder: placeholder, gallery: gallery
     };
 
@@ -450,6 +823,47 @@
     }
   }
 
+  // The kitchen ticket prompt starts each section with a fixed emoji, in every language.
+  // Group the already sanitized nodes into labeled sections for styling. Nothing is
+  // re-parsed or re-written: existing nodes are only moved. Returns false when the text
+  // does not look like a ticket, and then it is left as plain rendered text.
+  var TICKET_SECTIONS = [
+    ["\uD83C\uDFAB", "tk-id"], ["\uD83C\uDF7D", "tk-dish"], ["\uD83D\uDCCB", "tk-ing"],
+    ["\uD83D\uDD8A", "tk-mod"], ["\u2696", "tk-taste"], ["\uD83D\uDD25", "tk-cook"],
+    ["\uD83E\uDD57", "tk-diet"], ["\u26A0", "tk-allergy"]
+  ];
+  function ticketClass(node) {
+    if (node.nodeType !== 1) { return null; }
+    var text = (node.textContent || "").replace(/^\s+/, "");
+    for (var i = 0; i < TICKET_SECTIONS.length; i++) {
+      if (text.indexOf(TICKET_SECTIONS[i][0]) === 0) { return TICKET_SECTIONS[i][1]; }
+    }
+    return null;
+  }
+  function buildTicket(el) {
+    var nodes = Array.prototype.slice.call(el.childNodes);
+    var groups = [];
+    var current = null;
+    var found = 0;
+    nodes.forEach(function (node) {
+      var cls = ticketClass(node);
+      if (cls) { current = { cls: cls, nodes: [node] }; groups.push(current); found++; }
+      else if (current) { current.nodes.push(node); }
+    });
+    if (found < 2) { return false; }
+    var leading = [];
+    for (var i = 0; i < nodes.length && !ticketClass(nodes[i]); i++) { leading.push(nodes[i]); }
+    el.textContent = "";
+    leading.forEach(function (node) { el.appendChild(node); });
+    groups.forEach(function (group) {
+      var section = document.createElement("div");
+      section.className = "tk-sec " + group.cls;
+      group.nodes.forEach(function (node) { section.appendChild(node); });
+      el.appendChild(section);
+    });
+    return true;
+  }
+
   // options.caption: show the text small and muted (the image prompt under a picture).
   function setOutput(key, text, options) {
     var box = boxes[key];
@@ -457,6 +871,8 @@
     outputs[key] = text;
     box.out.className = caption ? "out caption" : "out";
     renderMarkdown(box.out, text);
+    if (key === "summary" && buildTicket(box.out)) { box.out.className = "out ticket-on"; }
+    box.section.classList.add("has-result");
     box.placeholder.hidden = true;
     box.copyBtn.disabled = false;
   }
@@ -566,6 +982,7 @@
     delete outputs[key];
     box.out.className = "out";
     box.out.textContent = "";
+    box.section.classList.remove("has-result");
     box.placeholder.hidden = false;
     box.copyBtn.disabled = true;
     clearPicture(key);
